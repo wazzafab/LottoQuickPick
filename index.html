@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ianda's Quick Pick Fix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light gray background */
+        }
+        .lottery-ball {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s ease-in-out;
+            border: 2px solid #fff;
+        }
+        .lottery-ball:hover {
+            transform: scale(1.1);
+        }
+        .main-number {
+            background-color: #3b82f6; /* Blue */
+        }
+        .bonus-ball {
+            background-color: #ef4444; /* Red */
+        }
+        .powerball-number {
+            background-color: #f97316; /* Orange */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    
+    <!-- Main application container -->
+    <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl max-w-lg w-full text-center">
+        
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4">Ianda's Quick Pick Fix</h1>
+        <p class="text-gray-600 mb-8">Select a game to generate your random numbers.</p>
+
+        <!-- Game selection and boards input -->
+        <div class="space-y-4">
+            <select id="game-select" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                <option value="lotto">LOTTO</option>
+                <option value="lotto-plus-1">LOTTO PLUS 1</option>
+                <option value="lotto-plus-2">LOTTO PLUS 2</option>
+                <option value="powerball">PowerBall</option>
+                <option value="daily-lotto">Daily Lotto</option>
+            </select>
+            
+            <div class="relative w-full">
+                <label for="board-count" class="absolute left-3 -top-2.5 text-xs text-gray-500 bg-white px-1">Number of Boards</label>
+                <input type="number" id="board-count" value="1" min="1" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+
+            <button id="generate-button" class="w-full bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Generate Numbers
+            </button>
+        </div>
+
+        <!-- Results display area -->
+        <div id="results-container" class="mt-8 space-y-6">
+            <p id="game-description" class="text-gray-500 text-sm italic"></p>
+            <div id="numbers-display" class="flex flex-col items-center gap-6">
+                <!-- Generated boards will appear here -->
+            </div>
+            <button id="whatsapp-button" class="w-full bg-green-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-green-600 transition duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 hidden">
+                Share on WhatsApp
+            </button>
+            <p id="notice" class="mt-4 text-sm text-gray-500"></p>
+        </div>
+    </div>
+
+    <script>
+        // Get references to HTML elements
+        const gameSelect = document.getElementById('game-select');
+        const boardCountInput = document.getElementById('board-count');
+        const generateButton = document.getElementById('generate-button');
+        const whatsappButton = document.getElementById('whatsapp-button');
+        const numbersDisplay = document.getElementById('numbers-display');
+        const gameDescription = document.getElementById('game-description');
+        const notice = document.getElementById('notice');
+
+        // Store generated numbers for sharing
+        let generatedBoards = [];
+
+        // Function to generate a unique set of random numbers
+        function generateUniqueNumbers(count, max) {
+            const numbers = new Set();
+            while (numbers.size < count) {
+                numbers.add(Math.floor(Math.random() * max) + 1);
+            }
+            return Array.from(numbers).sort((a, b) => a - b);
+        }
+
+        // Function to render a single lottery board
+        function renderBoard(mainNumbers, bonusNumber = null, bonusLabel = null, boardIndex) {
+            const boardContainer = document.createElement('div');
+            boardContainer.className = 'w-full p-4 bg-gray-50 rounded-lg shadow-inner text-left';
+            
+            const boardTitle = document.createElement('p');
+            boardTitle.className = 'text-gray-700 font-bold mb-2';
+            boardTitle.textContent = `Board ${boardIndex + 1}`;
+            boardContainer.appendChild(boardTitle);
+
+            const numbersWrapper = document.createElement('div');
+            numbersWrapper.className = 'flex flex-wrap justify-center items-center gap-4';
+
+            // Display main numbers
+            mainNumbers.forEach(num => {
+                const ball = document.createElement('div');
+                ball.className = 'lottery-ball main-number';
+                ball.textContent = num;
+                numbersWrapper.appendChild(ball);
+            });
+
+            // Display the bonus ball if it exists
+            if (bonusNumber !== null) {
+                const bonusBallWrapper = document.createElement('div');
+                bonusBallWrapper.className = 'flex flex-col items-center gap-2 mt-4 w-full';
+                
+                const bonusText = document.createElement('p');
+                bonusText.className = 'text-xs text-gray-500 font-semibold';
+                bonusText.textContent = bonusLabel;
+                
+                const bonusBall = document.createElement('div');
+                bonusBall.className = 'lottery-ball bonus-ball';
+                // Use a different color class for the PowerBall
+                if (bonusLabel === 'PowerBall') {
+                    bonusBall.classList.add('powerball-number');
+                }
+                
+                bonusBall.textContent = bonusNumber;
+
+                bonusBallWrapper.appendChild(bonusText);
+                bonusBallWrapper.appendChild(bonusBall);
+                numbersWrapper.appendChild(bonusBallWrapper);
+            }
+            
+            boardContainer.appendChild(numbersWrapper);
+            numbersDisplay.appendChild(boardContainer);
+        }
+
+        // Event listener to clear the display when the game selection changes
+        gameSelect.addEventListener('change', () => {
+            numbersDisplay.innerHTML = '';
+            generatedBoards = [];
+            whatsappButton.classList.add('hidden');
+            gameDescription.textContent = '';
+            notice.textContent = '';
+        });
+
+        // Event listener for the generate button
+        generateButton.addEventListener('click', () => {
+            const selectedGame = gameSelect.value;
+            const newBoardCount = parseInt(boardCountInput.value, 10) || 1;
+            const currentBoardCount = generatedBoards.length;
+
+            if (newBoardCount > currentBoardCount) {
+                // Generate and render new boards
+                for (let i = currentBoardCount; i < newBoardCount; i++) {
+                    let mainNumbers = [];
+                    let bonusNumber = null;
+                    let bonusLabel = null;
+
+                    switch (selectedGame) {
+                        case 'lotto':
+                            mainNumbers = generateUniqueNumbers(6, 52);
+                            bonusNumber = generateUniqueNumbers(1, 52).filter(n => !mainNumbers.includes(n))[0];
+                            bonusLabel = 'Bonus Ball';
+                            break;
+                        case 'lotto-plus-1':
+                            mainNumbers = generateUniqueNumbers(6, 52);
+                            bonusNumber = generateUniqueNumbers(1, 52).filter(n => !mainNumbers.includes(n))[0];
+                            bonusLabel = 'Bonus Ball';
+                            break;
+                        case 'lotto-plus-2':
+                            mainNumbers = generateUniqueNumbers(6, 52);
+                            bonusNumber = generateUniqueNumbers(1, 52).filter(n => !mainNumbers.includes(n))[0];
+                            bonusLabel = 'Bonus Ball';
+                            break;
+                        case 'powerball':
+                            mainNumbers = generateUniqueNumbers(5, 50);
+                            bonusNumber = generateUniqueNumbers(1, 20)[0];
+                            bonusLabel = 'PowerBall';
+                            break;
+                        case 'daily-lotto':
+                            mainNumbers = generateUniqueNumbers(5, 36);
+                            bonusNumber = null;
+                            break;
+                    }
+                    
+                    generatedBoards.push({ main: mainNumbers, bonus: bonusNumber, label: bonusLabel });
+                    renderBoard(mainNumbers, bonusNumber, bonusLabel, i);
+                }
+            } else if (newBoardCount < currentBoardCount) {
+                // Remove extra boards from the DOM and array
+                const boardsToRemove = currentBoardCount - newBoardCount;
+                for (let i = 0; i < boardsToRemove; i++) {
+                    numbersDisplay.removeChild(numbersDisplay.lastElementChild);
+                }
+                generatedBoards.splice(newBoardCount, boardsToRemove);
+            }
+            
+            // Update descriptions and show/hide buttons
+            const selectedGameOption = gameSelect.options[gameSelect.selectedIndex];
+            switch (selectedGameOption.value) {
+                case 'lotto':
+                    gameDescription.textContent = 'LOTTO: Pick 6 numbers from 1-52. A bonus ball is also drawn.';
+                    notice.textContent = 'This is a Quick Pick for the main LOTTO game. The Bonus Ball is not part of the jackpot but can increase other prize winnings.';
+                    break;
+                case 'lotto-plus-1':
+                    gameDescription.textContent = 'LOTTO PLUS 1: Pick 6 numbers from 1-52. A bonus ball is also drawn.';
+                    notice.textContent = 'These numbers are for LOTTO PLUS 1, a second chance to win with the same set of numbers at an additional cost.';
+                    break;
+                case 'lotto-plus-2':
+                    gameDescription.textContent = 'LOTTO PLUS 2: Pick 6 numbers from 1-52. A bonus ball is also drawn.';
+                    notice.textContent = 'These numbers are for LOTTO PLUS 2, a third chance to win after playing LOTTO and LOTTO PLUS 1.';
+                    break;
+                case 'powerball':
+                    gameDescription.textContent = 'PowerBall: Pick 5 main numbers from 1-50 and 1 PowerBall from 1-20.';
+                    notice.textContent = 'The large orange ball is the PowerBall. You must match it to win the PowerBall jackpot.';
+                    break;
+                case 'daily-lotto':
+                    gameDescription.textContent = 'Daily Lotto: Pick 5 numbers from 1-36.';
+                    notice.textContent = 'Daily Lotto is a "must-be-won" game. If the jackpot is not won, it rolls down to the lower divisions.';
+                    break;
+            }
+
+            if (newBoardCount > 0) {
+                whatsappButton.classList.remove('hidden');
+            } else {
+                whatsappButton.classList.add('hidden');
+            }
+        });
+
+        // Function to handle WhatsApp sharing
+        whatsappButton.addEventListener('click', () => {
+            const gameName = gameSelect.options[gameSelect.selectedIndex].text;
+            let message = `My Ithuba Quick Pick for ${gameName}:\n\n`;
+
+            generatedBoards.forEach((board, index) => {
+                message += `Board ${index + 1}:\n`;
+                message += `Main: ${board.main.join(', ')}`;
+                if (board.bonus !== null) {
+                    message += `\n${board.label}: ${board.bonus}`;
+                }
+                message += '\n\n';
+            });
+            
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        });
+
+    </script>
+</body>
+</html>
