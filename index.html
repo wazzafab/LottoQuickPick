@@ -105,31 +105,35 @@
         // Function to render a single lottery board
         function renderBoard(mainNumbers, bonusNumber = null, bonusLabel = null, boardIndex) {
             const boardContainer = document.createElement('div');
-            boardContainer.className = 'w-full p-4 bg-gray-50 rounded-lg shadow-inner text-left';
+            boardContainer.className = 'w-full px-2 py-4 bg-gray-50 rounded-lg shadow-inner text-left';
             
             const boardTitle = document.createElement('p');
-            boardTitle.className = 'text-gray-700 font-bold mb-2';
+            boardTitle.className = 'text-gray-700 font-bold mb-2 pl-3'; // Added left padding
             boardTitle.textContent = `Board ${boardIndex + 1}`;
             boardContainer.appendChild(boardTitle);
 
-            const numbersWrapper = document.createElement('div');
-            numbersWrapper.className = 'flex flex-wrap justify-center items-center gap-4';
+            // Container for main numbers
+            const mainNumbersWrapper = document.createElement('div');
+            mainNumbersWrapper.className = 'flex flex-wrap items-center justify-evenly gap-2 pl-3';
 
             // Display main numbers
             mainNumbers.forEach(num => {
                 const ball = document.createElement('div');
                 ball.className = 'lottery-ball main-number';
                 ball.textContent = num;
-                numbersWrapper.appendChild(ball);
+                mainNumbersWrapper.appendChild(ball);
             });
 
-            // Display the bonus ball if it exists
+            boardContainer.appendChild(mainNumbersWrapper);
+
+
+            // Display the bonus ball if it exists, in a separate container to force a new line
             if (bonusNumber !== null) {
                 const bonusBallWrapper = document.createElement('div');
-                bonusBallWrapper.className = 'flex flex-col items-center gap-2 mt-4 w-full';
+                bonusBallWrapper.className = 'flex flex-col items-center mt-4 w-full';
                 
                 const bonusText = document.createElement('p');
-                bonusText.className = 'text-xs text-gray-500 font-semibold';
+                bonusText.className = 'text-xs text-gray-500 font-semibold mb-2';
                 bonusText.textContent = bonusLabel;
                 
                 const bonusBall = document.createElement('div');
@@ -143,10 +147,10 @@
 
                 bonusBallWrapper.appendChild(bonusText);
                 bonusBallWrapper.appendChild(bonusBall);
-                numbersWrapper.appendChild(bonusBallWrapper);
+                
+                boardContainer.appendChild(bonusBallWrapper);
             }
             
-            boardContainer.appendChild(numbersWrapper);
             numbersDisplay.appendChild(boardContainer);
         }
 
